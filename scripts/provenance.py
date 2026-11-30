@@ -12,6 +12,8 @@ def digest(path):
 
 
 def verify(record, directory):
+    if record.get("format") != "local-unsigned-build-evidence-v1" or set(record.get("artifacts", {})) != {"image.tar", "sbom.json"}:
+        raise ValueError("unexpected build evidence format")
     for name in ("image.tar", "sbom.json"):
         if record["artifacts"][name] != digest(directory / name):
             raise ValueError(f"digest mismatch: {name}")
@@ -47,4 +49,10 @@ def main(directory, image_id):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2])
+    if len(sys.argv) == 3 and sys.argv[1] == "verify":
+        directory = Path(sys.argv[2])
+        verify(json.loads((directory / "provenance.json").read_text()), directory)
+    elif len(sys.argv) == 3:
+        main(Path(sys.argv[1]), sys.argv[2])
+    else:
+        raise SystemExit("usage: provenance.py DIRECTORY IMAGE_ID | verify DIRECTORY")

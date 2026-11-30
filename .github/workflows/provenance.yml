@@ -11,9 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/verify-sbom.sh "$RUNNER_TEMP/build-evidence"
+      - run: bash scripts/verify-signing.sh "$RUNNER_TEMP/build-evidence"
       - uses: actions/upload-artifact@v4
         with:
           name: local-build-evidence
           path: |
             ${{ runner.temp }}/build-evidence/sbom.json
             ${{ runner.temp }}/build-evidence/provenance.json
+            ${{ runner.temp }}/build-evidence/provenance.sig
+            ${{ runner.temp }}/build-evidence/lab-public.pem
