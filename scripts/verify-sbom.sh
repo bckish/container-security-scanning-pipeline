@@ -15,7 +15,7 @@ python3 scripts/provenance.py "$out" "$id"
 container=$(docker run -d --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image")
 trap 'docker rm -f "$container" >/dev/null' EXIT
 for attempt in {1..15}; do
-  if docker exec "$container" python -c 'import os,urllib.request,json; assert os.getuid()==10001; assert json.load(urllib.request.urlopen("http://127.0.0.1:8080/healthz"))=={"status":"ok"}'; then
+  if docker exec "$container" python3 -c 'import os,urllib.request,json; assert os.getuid()==10001; assert json.load(urllib.request.urlopen("http://127.0.0.1:8080/healthz"))=={"status":"ok"}'; then
     echo "PASS: non-root isolated runtime and digest-bound SBOM; evidence: $out"
     exit 0
   fi

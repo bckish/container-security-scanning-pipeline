@@ -1,7 +1,8 @@
-FROM python:3.13-slim@sha256:7249d5587b78209a006dc4a3b5340678f84ea729239193aa559962cd8c1fce50
+FROM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+RUN apk upgrade --no-cache && apk add --no-cache python3 \
+    && adduser -D -u 10001 appuser
 WORKDIR /app
 COPY app.py .
-RUN useradd --create-home --uid 10001 appuser
 USER 10001
 EXPOSE 8080
-CMD ["python", "app.py"]
+CMD ["python3", "app.py"]

@@ -11,21 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t portfolio/secure-api:${{ github.sha }} .
-      - name: Scan image
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: portfolio/secure-api:${{ github.sha }}
-          format: table
-          severity: HIGH,CRITICAL
-          exit-code: "1"
+        run: |
+          docker build -t portfolio/secure-api:${{ github.sha }} .
+          arch=$(docker image inspect portfolio/secure-api:${{ github.sha }} --format '{{.Architecture}}')
+          docker image save --platform "linux/$arch" -o "$RUNNER_TEMP/image.tar" portfolio/secure-api:${{ github.sha }}
       - name: Generate SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: portfolio/secure-api:${{ github.sha }}
-          format: cyclonedx
-          output: sbom.cdx.json
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image --input /image.tar --format cyclonedx > sbom.cdx.json
       - uses: actions/upload-artifact@v4
         with:
           name: container-sbom
           path: sbom.cdx.json
+      - name: Scan image (fail on high or critical)
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1

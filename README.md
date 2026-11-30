@@ -10,12 +10,12 @@ bash scripts/verify-sbom.sh
 
 ## CI behavior
 
-The original GitHub Actions workflow runs on pull requests and pushes, builds the image, scans it with Trivy, and uploads a CycloneDX SBOM artifact. A separate workflow generates Syft JSON and unsigned digest evidence from a local Docker image archive without mounting the Docker socket. The archive is not uploaded or published. The original vulnerability gate remains unchanged.
+The GitHub Actions workflow runs on pull requests and pushes, builds the image, scans its archive using digest-pinned Trivy 0.76.2, and uploads a CycloneDX SBOM artifact. A separate workflow generates Syft JSON and unsigned digest evidence. Neither job mounts the Docker socket in the scanner, publishes the image, or weakens the high/critical vulnerability gate. The unresolvable legacy Trivy action was replaced with the official scanner container.
 
 ## Design choices
 
 - Non-root image user
-- Base image and Syft scanner pinned by digest
+- Alpine base, Trivy and Syft scanners pinned by digest; only the Python runtime is installed (no pip or build toolchain)
 - Health endpoint for runtime checks
 - Vulnerability gate for high and critical findings
 
@@ -23,4 +23,4 @@ Security results should be triaged, not blindly ignored. False positives must be
 
 ## Verified results — 30 November 2026
 
-Syft v1.57.2 catalogued 95 packages in the ARM64 local image archive. The test independently hashes the archive platform configuration and compares it with the SBOM image identifier, verifies both artifact digests, and rejects a deliberately mismatched digest. The non-root runtime returned the expected health response with an isolated network, read-only filesystem and all capabilities dropped. Package totals can vary by architecture. The evidence is unsigned and is not a trusted SLSA attestation or proof of zero vulnerabilities. The separate Trivy gate requires its vulnerability database; no local Trivy result is claimed here.
+The initial Debian-based runtime failed the strict Trivy gate. The revised minimal Alpine runtime installs the standard-library runtime without the unnecessary Python package-management toolchain and updates OS packages during the build. On ARM64, Syft v1.57.2 catalogued 34 packages (down from 95), independently verified the archive platform configuration and artifact digests, and rejected a deliberately mismatched digest. The non-root runtime returned the expected health response with an isolated network, read-only filesystem and all capabilities dropped. Trivy 0.76.2 with its downloaded vulnerability database reported zero high or critical findings and exited successfully without ignoring unfixed findings or using exceptions. Package totals and findings can vary by architecture, build date and database version; OS package repositories are mutable. The evidence is unsigned, not a trusted SLSA attestation or a timeless proof of zero vulnerabilities.
