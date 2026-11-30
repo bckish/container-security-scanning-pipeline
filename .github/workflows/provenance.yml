@@ -1,0 +1,19 @@
+name: Local build evidence
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/verify-sbom.sh "$RUNNER_TEMP/build-evidence"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-build-evidence
+          path: |
+            ${{ runner.temp }}/build-evidence/sbom.json
+            ${{ runner.temp }}/build-evidence/provenance.json
